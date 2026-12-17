@@ -1,0 +1,6 @@
+{
+  "name": "Knightfall — The Lost Kingdom",
+  "description": "A 2D pixel-art side-scrolling action platformer across five regions of Eldermere.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

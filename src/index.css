@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: #0b0d14;
+    color: #f8fafc;
+    font-family: "PixelOperator8", "Lucida Console", "Courier New", ui-monospace, SFMono-Regular, Menlo, monospace;
+    -webkit-font-smoothing: none;
+    -moz-osx-font-smoothing: grayscale;
+    font-smooth: never;
+    touch-action: none;
+    overscroll-behavior: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+}
+
+canvas {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  display: block;
+}
+
+.pixel-img {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.pixel-font {
+  font-family: "PixelOperator8", "Lucida Console", "Courier New", ui-monospace, monospace;
+  letter-spacing: 0.03em;
+}
+
+.pixel-font-bold {
+  font-family: "PixelOperator8-Bold", "PixelOperator8", "Lucida Console", "Courier New", ui-monospace, monospace;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/* Crisp stepped pixel borders using box-shadow (no blur) */
+.pixel-panel {
+  background-color: #161a26;
+  border: 2px solid #090b10;
+  box-shadow:
+    inset 0 2px 0 0 #2e364f,
+    inset 0 -2px 0 0 #0d1018,
+    0 4px 0 0 #07090e;
+}
+
+.pixel-panel-dark {
+  background-color: rgba(12, 15, 23, 0.94);
+  border: 2px solid #07090e;
+  box-shadow:
+    inset 0 2px 0 0 #2a3147,
+    inset 0 -2px 0 0 #090b10,
+    0 4px 0 0 #040508;
+}
+
+.pixel-btn {
+  position: relative;
+  border: 2px solid #090b10;
+  box-shadow:
+    inset 0 2px 0 0 rgba(255, 255, 255, 0.22),
+    inset 0 -2px 0 0 rgba(0, 0, 0, 0.35),
+    0 3px 0 0 #07090e;
+  transition: transform 80ms steps(2);
+}
+
+.pixel-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+
+.pixel-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 2px 0 0 rgba(0, 0, 0, 0.35),
+    0 1px 0 0 #07090e;
+}
+
+.pixel-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
