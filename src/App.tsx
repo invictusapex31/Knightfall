@@ -1,4 +1,5 @@
 import { Component, ErrorInfo, ReactNode, useEffect, useRef, useState } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import Phaser from 'phaser';
 import { DebugAssetsView } from './components/DebugAssetsView';
 import { HUD } from './components/HUD';
@@ -411,6 +412,7 @@ export default function App() {
   return (
     <GameErrorBoundary>
       <KnightfallGame />
+      <Analytics />
     </GameErrorBoundary>
   );
 }
