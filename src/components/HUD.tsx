@@ -16,7 +16,7 @@ export function PixelStar({ filled }: { filled: boolean }) {
       height="14"
       viewBox="0 0 7 7"
       shapeRendering="crispEdges"
-      className="pixel-img shrink-0"
+      className="pixel-img shrink-0 drop-shadow-[0_1px_0_#07090f]"
       aria-hidden="true"
     >
       <path
@@ -37,48 +37,59 @@ interface HUDProps {
 }
 
 export function HUD({ hud, signHint, toast, introCard, onPause }: HUDProps) {
+  const comboPct =
+    hud.comboMaxTimerMs > 0
+      ? Math.max(0, Math.min(100, (hud.comboTimerMs / hud.comboMaxTimerMs) * 100))
+      : 0;
+
   return (
-    <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-2 sm:p-3">
-      {/* Top Bar */}
-      <div className="flex flex-col gap-2">
+    <div className="pointer-events-none absolute inset-0 z-20 flex flex-col justify-between p-2.5 sm:p-3.5">
+      {/* Top Bar (Zero background boxes — pure outlined pixel text & high-contrast hearts) */}
+      <div className="flex flex-col gap-1.5">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          {/* Left: Hearts + Collectibles */}
-          <div className="pixel-panel-dark px-2.5 py-1.5 flex items-center gap-3 pointer-events-auto">
+          {/* Left: Hearts + Coins + Fruits + Score */}
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3.5 pointer-events-auto">
             <div className="flex items-center gap-1" aria-label={`Health ${hud.health} of ${hud.maxHealth}`}>
               {Array.from({ length: hud.maxHealth }).map((_, i) => (
                 <PixelHeart key={i} filled={i < hud.health} />
               ))}
             </div>
 
-            <div className="h-4 w-px bg-slate-700" aria-hidden="true" />
-
-            <div className="flex items-center gap-1.5 text-xs text-amber-300 tabular-nums">
+            <div className="flex items-center gap-1 text-xs text-amber-300 tabular-nums hud-text-shadow pixel-font">
               <CoinSpriteIcon />
-              <span>{hud.coins}</span>
+              <span className="font-bold">{hud.coins}</span>
             </div>
 
-            <div className="flex items-center gap-1.5 text-xs text-emerald-300 tabular-nums">
+            <div className="flex items-center gap-1 text-xs text-emerald-300 tabular-nums hud-text-shadow pixel-font">
               <FruitSpriteIcon />
-              <span>{hud.fruits}</span>
+              <span className="font-bold">{hud.fruits}</span>
+            </div>
+
+            <div className="text-[11px] sm:text-xs text-white tabular-nums hud-text-shadow pixel-font">
+              SCORE {hud.score}
             </div>
           </div>
 
           {/* Center: Level Title & Goal */}
-          <div className="pixel-panel-dark px-3 py-1.5 text-center hidden md:block">
-            <div className="text-[11px] text-amber-300 pixel-font-bold leading-tight">
+          <div className="text-center hidden md:block hud-text-shadow">
+            <div className="text-[10px] sm:text-[11px] text-amber-300 pixel-font-bold leading-tight">
               {hud.levelId}. {hud.levelName}
             </div>
-            <div className={`text-[10px] mt-0.5 leading-tight ${hud.gateUnlocked ? 'text-sky-300' : 'text-slate-300'}`}>
+            <div
+              className={`text-[11px] mt-0.5 leading-tight pixel-font ${
+                hud.gateUnlocked ? 'text-sky-300' : 'text-slate-100'
+              }`}
+            >
               {hud.goalText}
             </div>
           </div>
 
           {/* Right: Timer + Deaths + Pause */}
-          <div className="flex items-center gap-2 pointer-events-auto">
-            <div className="pixel-panel-dark px-2.5 py-1.5 flex items-center gap-3 text-[11px] tabular-nums">
-              <span className="text-slate-200">{formatTimeMs(hud.elapsedMs)}</span>
-              <span className="text-slate-500">·</span>
-              <span className="text-rose-300">Deaths {hud.deaths}/5</span>
+          <div className="flex items-center gap-2.5 pointer-events-auto hud-text-shadow">
+            <div className="flex items-center gap-2 text-[11px] sm:text-xs tabular-nums pixel-font">
+              <span className="text-white">{formatTimeMs(hud.elapsedMs)}</span>
+              <span className="text-slate-300">/</span>
+              <span className="text-rose-300">DEATHS {hud.deaths}/5</span>
             </div>
             <button
               type="button"
@@ -86,84 +97,113 @@ export function HUD({ hud, signHint, toast, introCard, onPause }: HUDProps) {
                 audioManager.playUiTap();
                 onPause();
               }}
-              className="pixel-btn bg-slate-700 text-white px-3 py-1.5 text-xs cursor-pointer whitespace-nowrap"
+              className="text-[11px] text-amber-200 hover:text-white pixel-font-bold cursor-pointer whitespace-nowrap shrink-0 hud-text-shadow px-1.5 py-0.5"
+              aria-label="Pause game"
             >
-              Pause
+              [PAUSE]
             </button>
           </div>
         </div>
 
-        {/* Live Tasks Panel (compact top-left under Hearts) */}
-        {hud.tasks.length > 0 && (
-          <div className="self-start pixel-panel-dark px-2.5 py-1.5 text-[10px] space-y-0.5 max-w-[230px]">
-            <div className="text-amber-300 pixel-font-bold">TASKS</div>
-            {hud.tasks.map((task) => {
-              const progressText =
-                task.metric === 'exit' || task.metric === 'boss'
-                  ? task.completed
-                    ? 'Done'
-                    : '0/1'
-                  : task.metric === 'low_deaths'
-                    ? `${task.current}/${task.target}`
+        {/* Second row: Tasks (left) + Active Combo Multiplier (right) */}
+        <div className="flex items-start justify-between gap-4">
+          {hud.tasks.length > 0 ? (
+            <div className="text-[11px] space-y-0.5 max-w-[250px] hud-text-shadow pixel-font">
+              <div className="text-[10px] text-amber-300 pixel-font-bold">TASKS</div>
+              {hud.tasks.map((task) => {
+                const progressText =
+                  task.metric === 'exit' || task.metric === 'boss'
+                    ? task.completed
+                      ? 'DONE'
+                      : '0/1'
                     : `${task.current}/${task.target}`;
-              return (
+                return (
+                  <div
+                    key={task.id}
+                    className={`flex items-center justify-between gap-3 tabular-nums ${
+                      task.completed ? 'text-emerald-300' : 'text-slate-100'
+                    }`}
+                  >
+                    <span className="truncate">
+                      {task.completed ? '[x]' : '[ ]'} {task.label}
+                    </span>
+                    <span className={task.completed ? 'text-emerald-300' : 'text-amber-200'}>
+                      {progressText}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div />
+          )}
+
+          {hud.comboCount > 0 && (
+            <div className="text-right hud-text-shadow tabular-nums">
+              <div
+                className={`text-xs sm:text-sm pixel-font-bold leading-none ${
+                  hud.comboMultiplier >= 4
+                    ? 'text-orange-400'
+                    : hud.comboMultiplier >= 3
+                      ? 'text-amber-300'
+                      : hud.comboMultiplier >= 2
+                        ? 'text-sky-300'
+                        : 'text-white'
+                }`}
+              >
+                {hud.comboMultiplier}X COMBO ({hud.comboCount})
+              </div>
+              <div className="w-28 h-2 ml-auto mt-1 border-2 border-[#07090f] bg-black/45">
                 <div
-                  key={task.id}
-                  className={`flex items-center justify-between gap-3 tabular-nums ${
-                    task.completed ? 'text-emerald-300' : 'text-slate-200'
+                  className={`h-full transition-all duration-75 ${
+                    hud.comboMultiplier >= 3 ? 'bg-amber-400' : 'bg-sky-400'
                   }`}
-                >
-                  <span className="truncate">
-                    {task.completed ? '[x]' : '[ ]'} {task.label}
-                  </span>
-                  <span className={task.completed ? 'text-emerald-300' : 'text-amber-200'}>
-                    {progressText}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        )}
+                  style={{ width: `${comboPct}%` }}
+                />
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* Boss Health Bar */}
+      {/* Boss Health Bar (no dark box background, crisp outlined text + stepped health bar) */}
       {hud.bossActive && (
         <div className="mx-auto w-full max-w-md px-2 mt-1">
-          <div className="pixel-panel-dark p-2">
-            <div className="flex items-center justify-between text-[11px] mb-1">
-              <span className="text-fuchsia-300 pixel-font-bold">{hud.bossName}</span>
-              <span className="text-slate-300 tabular-nums">
-                Phase {hud.bossPhase} · {hud.bossHp}/{hud.bossMaxHp}
-              </span>
-            </div>
-            <div className="w-full h-3 bg-slate-900 border border-slate-700">
-              <div
-                className="h-full bg-fuchsia-500 transition-all duration-100"
-                style={{ width: `${Math.max(0, (hud.bossHp / hud.bossMaxHp) * 100)}%` }}
-              />
-            </div>
+          <div className="flex items-center justify-between text-[11px] mb-1 hud-text-shadow">
+            <span className="text-fuchsia-300 pixel-font-bold">{hud.bossName}</span>
+            <span className="text-white tabular-nums pixel-font">
+              PHASE {hud.bossPhase} · {hud.bossHp}/{hud.bossMaxHp}
+            </span>
+          </div>
+          <div className="w-full h-3.5 border-2 border-[#07090f] bg-black/50 p-0.5">
+            <div
+              className="h-full bg-fuchsia-500 transition-all duration-100 shadow-[inset_0_2px_0_0_#f5d0fe]"
+              style={{ width: `${Math.max(0, (hud.bossHp / hud.bossMaxHp) * 100)}%` }}
+            />
           </div>
         </div>
       )}
 
-      {/* Center Level Intro Card */}
+      {/* Center Level Intro Banner */}
       {introCard && (
-        <div className="mx-auto my-auto pixel-panel-dark px-6 py-4 text-center max-w-md">
-          <div className="text-xs text-amber-400">Region {introCard.levelId}</div>
-          <h2 className="text-lg sm:text-xl text-white pixel-font-bold mt-1">{introCard.name}</h2>
-          <p className="text-xs text-slate-300 mt-1.5">{introCard.subtitle}</p>
+        <div className="mx-auto my-auto text-center max-w-md hud-text-shadow px-4">
+          <div className="text-[11px] text-amber-300 pixel-font-bold">REGION {introCard.levelId}</div>
+          <h2 className="text-lg sm:text-2xl text-white pixel-font-bold mt-2 title-pixel-shadow">
+            {introCard.name}
+          </h2>
+          <p className="text-xs text-slate-100 mt-2 pixel-font">{introCard.subtitle}</p>
         </div>
       )}
 
       {/* Bottom: Toasts & Signpost Hints */}
-      <div className="flex flex-col items-center gap-2 mb-12 sm:mb-2">
+      <div className="flex flex-col items-center gap-1.5 mb-12 sm:mb-1">
         {toast && (
-          <div className="pixel-panel-dark px-4 py-1.5 text-xs text-amber-300 pixel-font-bold border-amber-400">
+          <div className="text-xs sm:text-sm text-amber-300 pixel-font-bold hud-text-shadow text-center">
             {toast}
           </div>
         )}
         {signHint && (
-          <div className="pixel-panel-dark px-4 py-2 text-xs text-slate-100 max-w-lg text-center">
+          <div className="text-[11px] sm:text-xs text-white max-w-lg text-center hud-text-shadow pixel-font">
             {signHint}
           </div>
         )}

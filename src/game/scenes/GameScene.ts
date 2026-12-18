@@ -5,7 +5,7 @@ import { ensureBossProceduralTextures, SlimeKingBoss } from '../entities/Boss';
 import { Player } from '../entities/Player';
 import { Slime } from '../entities/Slime';
 import { Collectible } from '../entities/WorldObjects';
-import { getLevelById } from '../levels';
+import { getLevelById, LEVELS } from '../levels';
 import { LevelDefinition } from '../levels/types';
 import { audioManager } from '../systems/AudioManager';
 import { BUS_EVENTS, gameBus } from '../systems/GameEvents';
@@ -99,6 +99,10 @@ export class GameScene extends Phaser.Scene {
     }
     this.respawnPoint = { x: spawnX, y: spawnY };
 
+    const isEmperorBoss = this.levelDef.id >= 8;
+    const bossMaxHp = isEmperorBoss ? 26 : 20;
+    const bossName = isEmperorBoss ? 'Slime Emperor' : 'The Slime King';
+
     gameState.resetForLevel({
       levelId: this.levelDef.id,
       levelName: this.levelDef.name,
@@ -110,6 +114,8 @@ export class GameScene extends Phaser.Scene {
       coins: startCoins,
       fruits: startFruits,
       secretsFound: startSecrets,
+      bossName,
+      bossMaxHp,
     });
 
     this.player = new Player(this, spawnX, spawnY, this.inputMgr);
@@ -120,9 +126,10 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.startFollow(this.player, true, 0.1, 0.1, -24, 12);
     this.cameras.main.setDeadzone(26, 18);
 
-    // Setup Slime King Boss in Level 5
+    // Setup Slime King / Emperor Boss
     if (this.built.bossSpawn) {
       this.boss = new SlimeKingBoss(this, this.built.bossSpawn.x, this.built.bossSpawn.y, {
+        maxHp: bossMaxHp,
         onSummonSlime: (sx, sy) => this.spawnBossMinion(sx, sy),
         onSpawnGlob: (gx, gy, vx, vy) => this.spawnBossGlob(gx, gy, vx, vy),
         onShockwave: (sx, sy) => this.spawnBossShockwave(sx, sy),
@@ -244,7 +251,7 @@ export class GameScene extends Phaser.Scene {
       const coin = cObj as Collectible;
       if (coin.collected) return;
       coin.collect();
-      gameState.addCoins(1);
+      this.rewardCoinPickup(coin.x, coin.y);
     });
 
     this.physics.add.overlap(this.player, this.built.fruits, (_p, fObj) => {
@@ -334,6 +341,7 @@ export class GameScene extends Phaser.Scene {
       const qb = qObj as import('../entities/WorldObjects').QuestionBlock;
       if (!this.player.attackHitIds.has(qb)) {
         this.player.attackHitIds.add(qb);
+        this.spawnSwordImpactSparks(qb.x, qb.y);
         this.activateQuestionBlock(qb);
       }
     });
@@ -342,9 +350,11 @@ export class GameScene extends Phaser.Scene {
       const slime = sObj as Slime;
       if (!slime.isDead && !this.player.attackHitIds.has(slime)) {
         this.player.attackHitIds.add(slime);
-        slime.takeDamage(1, this.player.x, (dx, dy, dropCoin) =>
-          this.onSlimeKilled(dx, dy, dropCoin)
-        );
+        this.rewardSwordStrike(slime.x, slime.y, (dmg) => {
+          slime.takeDamage(dmg, this.player.x, (dx, dy, dropCoin) =>
+            this.onSlimeKilled(dx, dy, dropCoin)
+          );
+        });
         this.triggerHitStop();
       }
     });
@@ -354,7 +364,9 @@ export class GameScene extends Phaser.Scene {
         const boss = bObj as SlimeKingBoss;
         if (!boss.isDead && !this.player.attackHitIds.has(boss)) {
           this.player.attackHitIds.add(boss);
-          boss.takeDamage(1, this.player.x);
+          this.rewardSwordStrike(boss.x, boss.y, (dmg) => {
+            boss.takeDamage(dmg, this.player.x);
+          });
           this.triggerHitStop();
         }
       });
@@ -405,8 +417,47 @@ export class GameScene extends Phaser.Scene {
       this.physics.add.overlap(this.player, coin, () => {
         if (coin.collected) return;
         coin.collect();
-        gameState.addCoins(1);
+        this.rewardCoinPickup(coin.x, coin.y);
       });
+    }
+  }
+
+  private spawnSwordImpactSparks(x: number, y: number, isCrit = false): void {
+    spawnPixelBurst(this, x, y, {
+      count: isCrit ? 12 : 8,
+      colors: isCrit ? [0xfde047, 0xf97316, 0xffffff] : [0xf8fafc, 0xbae6fd, 0xfde047],
+      speedMin: 40,
+      speedMax: 110,
+      gravityY: 160,
+      lifespan: 240,
+      depth: 26,
+    });
+  }
+
+  private rewardSwordStrike(x: number, y: number, applyHit: (damage: number) => void): void {
+    const res = gameState.registerCombo('strike');
+    const isCrit = res.multiplier >= 3;
+    const damage = isCrit ? 2 : 1;
+    this.spawnSwordImpactSparks(x, y, isCrit);
+    applyHit(damage);
+
+    if (res.tieredUp) {
+      spawnFloatingText(this, x, y - 16, `COMBO x${res.multiplier}!`, '#fde047');
+    } else if (isCrit) {
+      spawnFloatingText(this, x, y - 14, `CRIT x${res.multiplier}`, '#fb923c');
+    } else if (res.combo >= 2) {
+      spawnFloatingText(this, x, y - 12, `${res.combo} HIT`, '#bae6fd');
+    }
+  }
+
+  private rewardCoinPickup(x: number, y: number): void {
+    const res = gameState.registerCombo('coin');
+    const bonusCoin = res.multiplier >= 3 ? 1 : 0;
+    gameState.addCoins(1 + bonusCoin);
+    if (res.tieredUp) {
+      spawnFloatingText(this, x, y - 14, `COMBO x${res.multiplier}!`, '#fde047');
+    } else if (bonusCoin > 0) {
+      spawnFloatingText(this, x, y - 12, `+${1 + bonusCoin} (x${res.multiplier})`, '#fde047');
     }
   }
 
@@ -418,7 +469,7 @@ export class GameScene extends Phaser.Scene {
         this.physics.add.overlap(this.player, item, () => {
           if (item.collected) return;
           item.collect();
-          gameState.addCoins(1);
+          this.rewardCoinPickup(item.x, item.y);
         });
       } else {
         this.built.fruits.push(item);
@@ -446,7 +497,9 @@ export class GameScene extends Phaser.Scene {
       const sl = sObj as Slime;
       if (!sl.isDead && !this.player.attackHitIds.has(sl)) {
         this.player.attackHitIds.add(sl);
-        sl.takeDamage(1, this.player.x, (dx, dy, dropCoin) => this.onSlimeKilled(dx, dy, dropCoin));
+        this.rewardSwordStrike(sl.x, sl.y, (dmg) => {
+          sl.takeDamage(dmg, this.player.x, (dx, dy, dropCoin) => this.onSlimeKilled(dx, dy, dropCoin));
+        });
         this.triggerHitStop();
       }
     });
@@ -470,7 +523,9 @@ export class GameScene extends Phaser.Scene {
 
     this.physics.add.overlap(this.player.slashZone, glob, () => {
       if (!glob.active) return;
-      spawnPixelBurst(this, glob.x, glob.y, { count: 6, color: 0xf5d0fe, lifespan: 200 });
+      this.spawnSwordImpactSparks(glob.x, glob.y);
+      gameState.registerCombo('strike');
+      spawnFloatingText(this, glob.x, glob.y - 8, 'DEFLECT!', '#bae6fd');
       glob.destroy();
     });
   }
@@ -597,7 +652,7 @@ export class GameScene extends Phaser.Scene {
       stars,
     });
 
-    const isFinal = this.levelDef.id === 5;
+    const isFinal = this.levelDef.id === LEVELS.length;
     if (isFinal) {
       gameBus.emit(BUS_EVENTS.VICTORY, {
         levelStats: snap,
@@ -610,6 +665,8 @@ export class GameScene extends Phaser.Scene {
         elapsedMs: snap.elapsedMs,
         coins: snap.coins,
         fruits: snap.fruits,
+        score: snap.score,
+        bestCombo: snap.bestCombo,
         secretsFound: snap.secretsFound,
         totalSecrets: snap.totalSecrets,
         deaths: snap.deaths,
@@ -650,6 +707,7 @@ export class GameScene extends Phaser.Scene {
 
     if (!this.player.isDead) {
       gameState.addElapsedMs(delta);
+      gameState.tickCombo(delta);
       // Throttle HUD timer emission slightly via direct call every ~120ms or on changes
       if (Math.floor((gameState.getSnapshot().elapsedMs - delta) / 200) !== Math.floor(gameState.getSnapshot().elapsedMs / 200)) {
         gameState.emit();

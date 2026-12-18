@@ -37,10 +37,10 @@ export class PreloadScene extends Phaser.Scene {
     this.add.rectangle(cx, cy + 16, barW + 4, barH + 4, 0x1e293b).setStrokeStyle(2, 0x475569);
     const fill = this.add.rectangle(cx - barW / 2, cy + 16, 2, barH, 0xfbbf24).setOrigin(0, 0.5);
     const label = this.add
-      .text(cx, cy - 10, 'LOADING KINGDOM ASSETS...', {
-        fontFamily: '"PixelOperator8", "Courier New", monospace',
+      .text(cx, cy - 10, 'LOADING KINGDOM...', {
+        fontFamily: '"Silkscreen", "Press Start 2P", monospace',
         fontSize: '8px',
-        color: '#e2e8f0',
+        color: '#fde68a',
       })
       .setOrigin(0.5);
 

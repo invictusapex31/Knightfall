@@ -14,6 +14,7 @@ import {
 } from './components/Menus';
 import { TouchControls } from './components/TouchControls';
 import { createPhaserConfig } from './game/config/gameConfig';
+import { LEVELS } from './game/levels';
 import { BootScene, PreloadScene } from './game/scenes/BootPreloadScenes';
 import { GameScene } from './game/scenes/GameScene';
 import { MenuScene } from './game/scenes/MenuScene';
@@ -49,16 +50,16 @@ class GameErrorBoundary extends Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="fixed inset-0 bg-[#0b0d14] text-slate-100 flex items-center justify-center p-6">
-          <div className="pixel-panel-dark max-w-md w-full p-6 text-center space-y-3">
-            <h2 className="text-lg text-rose-400 pixel-font-bold">Unexpected Error</h2>
-            <p className="text-xs text-slate-300">{this.state.message}</p>
+        <div className="fixed inset-0 bg-[#090c16] text-slate-100 flex items-center justify-center p-6">
+          <div className="pixel-frame max-w-md w-full p-6 text-center space-y-3">
+            <h2 className="text-base text-rose-400 pixel-font-bold">UNEXPECTED ERROR</h2>
+            <p className="text-xs text-slate-300 pixel-font">{this.state.message}</p>
             <button
               type="button"
               onClick={() => window.location.reload()}
               className="pixel-btn bg-amber-500 text-slate-950 px-4 py-2 text-xs pixel-font-bold cursor-pointer"
             >
-              Reload Game
+              RELOAD GAME
             </button>
           </div>
         </div>
@@ -91,6 +92,11 @@ function KnightfallGame() {
   const [failedAssets, setFailedAssets] = useState<string[]>([]);
   const [hasContinue, setHasContinue] = useState(() => saveManager.hasContinueSave());
 
+  const continueLevelId = (() => {
+    const data = saveManager.getData();
+    return data.checkpoint?.levelId ?? data.currentLevel ?? 1;
+  })();
+
   // Unlock browser Web Audio on first user gesture
   useEffect(() => {
     const unlock = () => audioManager.unlock();
@@ -102,7 +108,7 @@ function KnightfallGame() {
     };
   }, []);
 
-  // Boot Phaser after fonts ready
+  // Boot Phaser after pixel fonts ready (with safe timeout fallback)
   useEffect(() => {
     if (debugAssets || !containerRef.current) return;
 
@@ -110,7 +116,7 @@ function KnightfallGame() {
     let game: Phaser.Game | null = null;
 
     const startPhaser = () => {
-      if (cancelled || !containerRef.current) return;
+      if (cancelled || !containerRef.current || gameRef.current) return;
       const config = createPhaserConfig(containerRef.current, [
         BootScene,
         PreloadScene,
@@ -121,29 +127,35 @@ function KnightfallGame() {
       gameRef.current = game;
     };
 
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(startPhaser).catch(startPhaser);
-    } else {
+    const waitFonts = async () => {
+      try {
+        if (document.fonts) {
+          await Promise.race([
+            Promise.all([
+              document.fonts.load('16px "Silkscreen"'),
+              document.fonts.load('16px "Press Start 2P"'),
+              document.fonts.ready,
+            ]),
+            new Promise((resolve) => setTimeout(resolve, 1200)),
+          ]);
+        }
+      } catch {
+        // Proceed with fallback monospace if blocked
+      }
       startPhaser();
-    }
+    };
+
+    waitFonts();
 
     const handleResize = () => {
       gameRef.current?.scale.refresh();
     };
-    const handleVisibility = () => {
-      if (document.hidden && screen === 'PLAYING') {
-        gameBus.emit(BUS_EVENTS.PAUSE_REQUEST);
-        setScreen('PAUSED');
-      }
-    };
 
     window.addEventListener('resize', handleResize);
-    document.addEventListener('visibilitychange', handleVisibility);
 
     return () => {
       cancelled = true;
       window.removeEventListener('resize', handleResize);
-      document.removeEventListener('visibilitychange', handleVisibility);
       if (game) {
         game.destroy(true);
         gameRef.current = null;
@@ -273,78 +285,71 @@ function KnightfallGame() {
   }
 
   return (
-    <div className="relative w-full h-full bg-[#0b0d14] overflow-hidden select-none">
-      {/* Phaser Canvas Container */}
-      <div ref={containerRef} className="w-full h-full flex items-center justify-center" />
+    <div className="relative w-full h-full stage-backdrop flex items-center justify-center overflow-hidden select-none">
+      {/* 16:9 Game Viewport Stage: anchors Phaser canvas + HUD + Menus cleanly inside the game frame */}
+      <div className="relative w-full h-full max-w-[calc(100vh*16/9)] max-h-[calc(100vw*9/16)] aspect-video overflow-hidden shadow-[0_0_0_3px_#05070c,0_0_0_5px_#273049]">
+        <div ref={containerRef} className="w-full h-full flex items-center justify-center" />
 
-      {/* Asset Validation Failure Panel */}
-      {screen === 'ERROR' && (
-        <div className="fixed inset-0 z-50 bg-slate-950/95 flex items-center justify-center p-6">
-          <div className="pixel-panel-dark max-w-md w-full p-6 space-y-3">
-            <h2 className="text-lg text-rose-400 pixel-font-bold">Missing Game Assets</h2>
-            <p className="text-xs text-slate-300">
-              The following required files failed to load:
-            </p>
-            <ul className="text-[11px] text-rose-300 bg-slate-900 p-3 border border-slate-800 space-y-1">
-              {failedAssets.map((f) => (
-                <li key={f}>{f}</li>
-              ))}
-            </ul>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="pixel-btn bg-amber-500 text-slate-950 px-4 py-2 text-xs pixel-font-bold cursor-pointer"
-            >
-              Retry
-            </button>
+        {/* Asset Validation Failure Panel */}
+        {screen === 'ERROR' && (
+          <div className="absolute inset-0 z-50 bg-slate-950/95 flex items-center justify-center p-6">
+            <div className="pixel-frame max-w-md w-full p-6 space-y-3">
+              <h2 className="text-base text-rose-400 pixel-font-bold">MISSING GAME ASSETS</h2>
+              <p className="text-xs text-slate-300 pixel-font">
+                The following required files failed to load:
+              </p>
+              <ul className="text-[11px] text-rose-300 bg-slate-900 p-3 border border-slate-800 space-y-1 pixel-font">
+                {failedAssets.map((f) => (
+                  <li key={f}>{f}</li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="pixel-btn bg-amber-500 text-slate-950 px-4 py-2 text-xs pixel-font-bold cursor-pointer"
+              >
+                RETRY
+              </button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Main Menu */}
-      {screen === 'MENU' && (
-        <MainMenu
-          hasContinue={hasContinue}
-          onNewGame={() => {
-            saveManager.clearCheckpoint();
-            startLevel(1, true);
-          }}
-          onContinue={() => {
-            const data = saveManager.getData();
-            const target = data.checkpoint?.levelId ?? data.currentLevel ?? 1;
-            startLevel(target, false);
-          }}
-          onLevelSelect={() => setScreen('LEVEL_SELECT')}
-          onSettings={() => {
-            setSettingsReturnTo('MENU');
-            setScreen('SETTINGS');
-          }}
-          onCredits={() => setScreen('CREDITS')}
-          onInspectAssets={() => {
-            window.history.pushState({}, '', '/debug/assets');
-            setDebugAssets(true);
-          }}
-        />
-      )}
+        {/* Main Menu */}
+        {screen === 'MENU' && (
+          <MainMenu
+            hasContinue={hasContinue}
+            continueLevelId={continueLevelId}
+            onNewGame={() => {
+              saveManager.clearCheckpoint();
+              startLevel(1, true);
+            }}
+            onContinue={() => startLevel(continueLevelId, false)}
+            onLevelSelect={() => setScreen('LEVEL_SELECT')}
+            onSettings={() => {
+              setSettingsReturnTo('MENU');
+              setScreen('SETTINGS');
+            }}
+            onCredits={() => setScreen('CREDITS')}
+          />
+        )}
 
-      {screen === 'LEVEL_SELECT' && (
-        <LevelSelectMenu
-          onSelectLevel={(id) => startLevel(id, true)}
-          onBack={() => setScreen('MENU')}
-        />
-      )}
+        {screen === 'LEVEL_SELECT' && (
+          <LevelSelectMenu
+            onSelectLevel={(id) => startLevel(id, true)}
+            onBack={() => setScreen('MENU')}
+          />
+        )}
 
-      {screen === 'SETTINGS' && (
-        <SettingsMenu
-          onBack={() => setScreen(settingsReturnTo)}
-          onResetSave={() => setHasContinue(saveManager.hasContinueSave())}
-        />
-      )}
+        {screen === 'SETTINGS' && (
+          <SettingsMenu
+            onBack={() => setScreen(settingsReturnTo)}
+            onResetSave={() => setHasContinue(saveManager.hasContinueSave())}
+          />
+        )}
 
-      {screen === 'CREDITS' && <CreditsMenu onBack={() => setScreen('MENU')} />}
+        {screen === 'CREDITS' && <CreditsMenu onBack={() => setScreen('MENU')} />}
 
-      {screen === 'PLAYING' && (
-        <>
+        {screen === 'PLAYING' && (
           <HUD
             hud={hud}
             signHint={signHint}
@@ -355,48 +360,49 @@ function KnightfallGame() {
               setScreen('PAUSED');
             }}
           />
-          <TouchControls />
-        </>
-      )}
+        )}
 
-      {screen === 'PAUSED' && (
-        <PauseMenu
-          onResume={() => {
-            gameBus.emit(BUS_EVENTS.RESUME_REQUEST);
-            setScreen('PLAYING');
-          }}
-          onRestart={() => startLevel(hud.levelId, true)}
-          onSettings={() => {
-            setSettingsReturnTo('PAUSED');
-            setScreen('SETTINGS');
-          }}
-          onMainMenu={returnToMenu}
-        />
-      )}
+        {screen === 'PAUSED' && (
+          <PauseMenu
+            onResume={() => {
+              gameBus.emit(BUS_EVENTS.RESUME_REQUEST);
+              setScreen('PLAYING');
+            }}
+            onRestart={() => startLevel(hud.levelId, true)}
+            onSettings={() => {
+              setSettingsReturnTo('PAUSED');
+              setScreen('SETTINGS');
+            }}
+            onMainMenu={returnToMenu}
+          />
+        )}
 
-      {screen === 'LEVEL_COMPLETE' && levelCompleteData && (
-        <LevelCompleteModal
-          payload={levelCompleteData}
-          onNextLevel={() => startLevel(Math.min(5, levelCompleteData.levelId + 1), true)}
-          onMainMenu={returnToMenu}
-        />
-      )}
+        {screen === 'LEVEL_COMPLETE' && levelCompleteData && (
+          <LevelCompleteModal
+            payload={levelCompleteData}
+            onNextLevel={() => startLevel(Math.min(LEVELS.length, levelCompleteData.levelId + 1), true)}
+            onMainMenu={returnToMenu}
+          />
+        )}
 
-      {screen === 'GAME_OVER' && gameOverData && (
-        <GameOverModal
-          levelName={gameOverData.levelName}
-          onRestart={() => startLevel(gameOverData.levelId, true)}
-          onMainMenu={returnToMenu}
-        />
-      )}
+        {screen === 'GAME_OVER' && gameOverData && (
+          <GameOverModal
+            levelName={gameOverData.levelName}
+            onRestart={() => startLevel(gameOverData.levelId, true)}
+            onMainMenu={returnToMenu}
+          />
+        )}
 
-      {screen === 'VICTORY' && victoryTotals && (
-        <VictoryModal
-          totals={victoryTotals}
-          onPlayAgain={() => startLevel(1, true)}
-          onMainMenu={returnToMenu}
-        />
-      )}
+        {screen === 'VICTORY' && victoryTotals && (
+          <VictoryModal
+            totals={victoryTotals}
+            onPlayAgain={() => startLevel(1, true)}
+            onMainMenu={returnToMenu}
+          />
+        )}
+      </div>
+
+      {screen === 'PLAYING' && <TouchControls />}
     </div>
   );
 }

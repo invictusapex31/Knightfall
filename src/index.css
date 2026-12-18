@@ -9,9 +9,9 @@
     margin: 0;
     padding: 0;
     overflow: hidden;
-    background-color: #0b0d14;
+    background-color: #090c16;
     color: #f8fafc;
-    font-family: "PixelOperator8", "Lucida Console", "Courier New", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-family: "Silkscreen", "Press Start 2P", ui-monospace, monospace;
     -webkit-font-smoothing: none;
     -moz-osx-font-smoothing: grayscale;
     font-smooth: never;
@@ -34,55 +34,74 @@ canvas {
 }
 
 .pixel-font {
-  font-family: "PixelOperator8", "Lucida Console", "Courier New", ui-monospace, monospace;
-  letter-spacing: 0.03em;
+  font-family: "Silkscreen", "Press Start 2P", ui-monospace, monospace;
+  letter-spacing: 0.02em;
 }
 
 .pixel-font-bold {
-  font-family: "PixelOperator8-Bold", "PixelOperator8", "Lucida Console", "Courier New", ui-monospace, monospace;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-family: "Press Start 2P", "Silkscreen", ui-monospace, monospace;
+  font-weight: 400;
+  letter-spacing: 0.03em;
 }
 
-/* Crisp stepped pixel borders using box-shadow (no blur) */
-.pixel-panel {
-  background-color: #161a26;
-  border: 2px solid #090b10;
+/* Crisp 16-bit dark iron & stone panel with stepped bevel (zero blur) */
+.pixel-frame {
+  background-color: rgba(16, 21, 35, 0.94);
+  border: 3px solid #07090f;
   box-shadow:
-    inset 0 2px 0 0 #2e364f,
-    inset 0 -2px 0 0 #0d1018,
-    0 4px 0 0 #07090e;
+    inset 0 3px 0 0 #3a4668,
+    inset 0 -3px 0 0 #0a0d16,
+    inset 3px 0 0 0 #2b3550,
+    inset -3px 0 0 0 #0d111d,
+    0 6px 0 0 #05070c;
+}
+
+.pixel-plaque {
+  background-color: #131828;
+  border: 2px solid #07090f;
+  box-shadow:
+    inset 0 2px 0 0 #28324d,
+    inset 0 -2px 0 0 #0b0e17;
+}
+
+.pixel-panel {
+  background-color: #181f33;
+  border: 2px solid #080a11;
+  box-shadow:
+    inset 0 2px 0 0 #323e5e,
+    inset 0 -2px 0 0 #0c101b,
+    0 3px 0 0 #06080d;
 }
 
 .pixel-panel-dark {
-  background-color: rgba(12, 15, 23, 0.94);
-  border: 2px solid #07090e;
+  background-color: rgba(14, 18, 30, 0.95);
+  border: 3px solid #07090f;
   box-shadow:
-    inset 0 2px 0 0 #2a3147,
-    inset 0 -2px 0 0 #090b10,
-    0 4px 0 0 #040508;
+    inset 0 3px 0 0 #384466,
+    inset 0 -3px 0 0 #0a0d16,
+    0 6px 0 0 #05070c;
 }
 
 .pixel-btn {
   position: relative;
-  border: 2px solid #090b10;
+  border: 2px solid #07090f;
   box-shadow:
-    inset 0 2px 0 0 rgba(255, 255, 255, 0.22),
-    inset 0 -2px 0 0 rgba(0, 0, 0, 0.35),
-    0 3px 0 0 #07090e;
-  transition: transform 80ms steps(2);
+    inset 0 2px 0 0 rgba(255, 255, 255, 0.28),
+    inset 0 -3px 0 0 rgba(0, 0, 0, 0.38),
+    0 3px 0 0 #06080d;
+  transition: transform 60ms steps(2), filter 60ms steps(2);
 }
 
 .pixel-btn:hover:not(:disabled) {
   transform: translateY(-1px);
-  filter: brightness(1.08);
+  filter: brightness(1.09);
 }
 
 .pixel-btn:active:not(:disabled) {
   transform: translateY(2px);
   box-shadow:
-    inset 0 2px 0 0 rgba(0, 0, 0, 0.35),
-    0 1px 0 0 #07090e;
+    inset 0 2px 0 0 rgba(0, 0, 0, 0.42),
+    0 1px 0 0 #06080d;
 }
 
 .pixel-btn:disabled {
@@ -90,6 +109,61 @@ canvas {
   cursor: not-allowed;
 }
 
+/* Custom retro stepped pixel slider */
+.pixel-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 12px;
+  background: #0b0e17;
+  border: 2px solid #05070c;
+  box-shadow: inset 0 2px 0 0 #1e263b;
+}
+
+.pixel-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 20px;
+  background: #f59e0b;
+  border: 2px solid #07090f;
+  box-shadow: inset 0 2px 0 0 #fde68a, inset 0 -2px 0 0 #b45309;
+  cursor: pointer;
+}
+
+.pixel-slider::-moz-range-thumb {
+  width: 16px;
+  height: 20px;
+  border-radius: 0;
+  background: #f59e0b;
+  border: 2px solid #07090f;
+  box-shadow: inset 0 2px 0 0 #fde68a, inset 0 -2px 0 0 #b45309;
+  cursor: pointer;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.hud-text-shadow {
+  text-shadow:
+    -1px -1px 0 #090b10,
+    1px -1px 0 #090b10,
+    -1px 1px 0 #090b10,
+    1px 1px 0 #090b10,
+    0 2px 0 #090b10;
+}
+
+.title-pixel-shadow {
+  text-shadow:
+    -2px -2px 0 #090b10,
+    2px -2px 0 #090b10,
+    -2px 2px 0 #090b10,
+    2px 2px 0 #090b10,
+    0 4px 0 #090b10,
+    0 6px 0 #1e293b;
+}
+
+.stage-backdrop {
+  background:
+    radial-gradient(circle at 50% 35%, #16213e 0%, #0b0f1d 65%, #060810 100%);
 }

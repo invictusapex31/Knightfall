@@ -14,6 +14,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private rollCooldownTimer = 0;
   private attackTimer = 0;
   private attackCooldownTimer = 0;
+  private attackSparkStep = 0;
   private invulnTimer = 0;
   private dustTimer = 0;
   private wasOnGround = false;
@@ -196,14 +197,21 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       }
     }
 
-    // Active sword slash positioning
+    // Active sword slash positioning + sweeping arc pixel sparks
     if (this.isAttacking) {
       this.attackTimer -= delta;
-      this.slashZone.setPosition(
-        Math.round(this.x + this.facing * 15),
-        Math.round(this.y + 3)
-      );
+      const sx = Math.round(this.x + this.facing * 15);
+      const sy = Math.round(this.y + 3);
+      this.slashZone.setPosition(sx, sy);
       this.slashZone.setFlipX(this.facing < 0);
+
+      const elapsed = PLAYER_CONFIG.attackDurationMs - Math.max(0, this.attackTimer);
+      const step = Math.floor(elapsed / 26);
+      if (step > this.attackSparkStep) {
+        this.attackSparkStep = step;
+        this.emitSwordArcSparks(Math.min(1, elapsed / PLAYER_CONFIG.attackDurationMs));
+      }
+
       if (this.attackTimer <= 0) {
         this.endAttack();
       }
@@ -240,6 +248,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.isAttacking = true;
     this.attackTimer = PLAYER_CONFIG.attackDurationMs;
     this.attackCooldownTimer = PLAYER_CONFIG.attackCooldownMs;
+    this.attackSparkStep = 0;
     this.attackHitIds.clear();
 
     const body = this.body as Phaser.Physics.Arcade.Body;
@@ -265,7 +274,32 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const slashBody = this.slashZone.body as Phaser.Physics.Arcade.Body;
     slashBody.setEnable(true);
 
+    // Initial crisp steel-gold spark burst at top of sword crescent
+    this.emitSwordArcSparks(0.1);
+
     audioManager.playSfx('sfx_tap', { volume: 0.85, rate: 0.95 });
+  }
+
+  private emitSwordArcSparks(progress: number): void {
+    // Sweep angle from upper-front (-68 deg) down through lower-front (+68 deg) along crescent radius
+    const localAngleDeg = -68 + progress * 136;
+    const rad = Phaser.Math.DegToRad(localAngleDeg);
+    const radius = 15;
+    const px = Math.round(this.x + this.facing * (6 + Math.cos(rad) * radius));
+    const py = Math.round(this.y + 2 + Math.sin(rad) * radius);
+    const tangentDeg = this.facing > 0 ? localAngleDeg + 75 : 180 - (localAngleDeg + 75);
+
+    spawnPixelBurst(this.scene, px, py, {
+      count: 3,
+      colors: [0xf8fafc, 0xbae6fd, 0xfde047],
+      speedMin: 26,
+      speedMax: 68,
+      gravityY: 60,
+      lifespan: 170,
+      angleDeg: tangentDeg,
+      spreadDeg: 45,
+      depth: 24,
+    });
   }
 
   private endAttack(): void {
@@ -308,6 +342,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     this.health = Math.max(0, this.health - amount);
     gameState.setHealth(this.health);
+    gameState.resetCombo();
     audioManager.playSfx('sfx_hurt', { volume: 0.9 });
 
     this.endAttack();

@@ -118,7 +118,7 @@ export function spawnFloatingText(
 ): void {
   const txt = scene.add
     .text(Math.round(x), Math.round(y), text, {
-      fontFamily: '"PixelOperator8-Bold", "PixelOperator8", "Courier New", monospace',
+      fontFamily: '"Silkscreen", "Press Start 2P", monospace',
       fontSize: '8px',
       color,
       stroke: '#090b10',

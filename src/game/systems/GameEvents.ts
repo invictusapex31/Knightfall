@@ -33,6 +33,12 @@ export interface HudSnapshot {
   maxHealth: number;
   coins: number;
   fruits: number;
+  score: number;
+  comboCount: number;
+  comboMultiplier: number;
+  comboTimerMs: number;
+  comboMaxTimerMs: number;
+  bestCombo: number;
   secretsFound: number;
   totalSecrets: number;
   slimesDefeated: number;
@@ -54,6 +60,8 @@ export interface LevelCompletePayload {
   elapsedMs: number;
   coins: number;
   fruits: number;
+  score: number;
+  bestCombo: number;
   secretsFound: number;
   totalSecrets: number;
   deaths: number;

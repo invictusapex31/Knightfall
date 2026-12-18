@@ -47,18 +47,18 @@ function createEmptyLevelStats(): LevelBestStats {
   };
 }
 
+const TOTAL_LEVELS = 8;
+
 export function createDefaultSave(): SaveData {
+  const levels: Record<number, LevelBestStats> = {};
+  for (let id = 1; id <= TOTAL_LEVELS; id++) {
+    levels[id] = createEmptyLevelStats();
+  }
   return {
     version: SAVE_VERSION,
     unlockedLevel: 1,
     currentLevel: 1,
-    levels: {
-      1: createEmptyLevelStats(),
-      2: createEmptyLevelStats(),
-      3: createEmptyLevelStats(),
-      4: createEmptyLevelStats(),
-      5: createEmptyLevelStats(),
-    },
+    levels,
     settings: {
       musicVolume: 0.55,
       sfxVolume: 0.75,
@@ -80,18 +80,18 @@ function validateSave(raw: unknown): SaveData {
   if (obj.version !== SAVE_VERSION) return def;
 
   const unlockedLevel =
-    typeof obj.unlockedLevel === 'number' && obj.unlockedLevel >= 1 && obj.unlockedLevel <= 5
+    typeof obj.unlockedLevel === 'number' && obj.unlockedLevel >= 1 && obj.unlockedLevel <= TOTAL_LEVELS
       ? Math.floor(obj.unlockedLevel)
       : 1;
   const currentLevel =
-    typeof obj.currentLevel === 'number' && obj.currentLevel >= 1 && obj.currentLevel <= 5
+    typeof obj.currentLevel === 'number' && obj.currentLevel >= 1 && obj.currentLevel <= TOTAL_LEVELS
       ? Math.floor(obj.currentLevel)
       : unlockedLevel;
 
   const levels: Record<number, LevelBestStats> = { ...def.levels };
   if (obj.levels && typeof obj.levels === 'object') {
     const rawLevels = obj.levels as Record<string, unknown>;
-    for (let id = 1; id <= 5; id++) {
+    for (let id = 1; id <= TOTAL_LEVELS; id++) {
       const entry = rawLevels[String(id)];
       if (entry && typeof entry === 'object') {
         const e = entry as Record<string, unknown>;
@@ -125,7 +125,7 @@ function validateSave(raw: unknown): SaveData {
       typeof cp.y === 'number'
     ) {
       checkpoint = {
-        levelId: Math.max(1, Math.min(5, Math.floor(cp.levelId))),
+        levelId: Math.max(1, Math.min(TOTAL_LEVELS, Math.floor(cp.levelId))),
         checkpointId: Math.floor(cp.checkpointId),
         x: cp.x,
         y: cp.y,
@@ -204,7 +204,7 @@ class SaveManagerClass {
   }
 
   setCurrentLevel(levelId: number): void {
-    this.data.currentLevel = Math.max(1, Math.min(5, levelId));
+    this.data.currentLevel = Math.max(1, Math.min(TOTAL_LEVELS, levelId));
     this.persist();
   }
 
@@ -240,10 +240,10 @@ class SaveManagerClass {
         prev.fewestDeaths === null ? stats.deaths : Math.min(prev.fewestDeaths, stats.deaths),
       bestStars: Math.max(prev.bestStars ?? 0, stats.stars),
     };
-    if (stats.levelId >= this.data.unlockedLevel && stats.levelId < 5) {
+    if (stats.levelId >= this.data.unlockedLevel && stats.levelId < TOTAL_LEVELS) {
       this.data.unlockedLevel = stats.levelId + 1;
     }
-    this.data.currentLevel = Math.min(5, stats.levelId + 1);
+    this.data.currentLevel = Math.min(TOTAL_LEVELS, stats.levelId + 1);
     this.data.checkpoint = null;
     this.persist();
   }
@@ -255,7 +255,7 @@ class SaveManagerClass {
     let totalSecrets = 0;
     let totalDeaths = 0;
     let totalStars = 0;
-    for (let id = 1; id <= 5; id++) {
+    for (let id = 1; id <= TOTAL_LEVELS; id++) {
       const s = this.data.levels[id];
       if (!s) continue;
       totalTimeMs += s.bestTimeMs ?? 0;

@@ -348,7 +348,7 @@ export function buildLevel(scene: Phaser.Scene, level: LevelDefinition): BuiltLe
   for (const wt of level.worldTexts) {
     scene.add
       .text(wt.col * TILE_SIZE, wt.row * TILE_SIZE, wt.text, {
-        fontFamily: '"PixelOperator8-Bold", "PixelOperator8", "Courier New", monospace',
+        fontFamily: '"Silkscreen", "Press Start 2P", monospace',
         fontSize: '8px',
         color: theme.worldTextColor,
       })

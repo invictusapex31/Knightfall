@@ -56,6 +56,9 @@ export class SlimeKingBoss extends Enemy {
   private onShockwave: (x: number, y: number) => void;
   private onDefeated: () => void;
 
+  private phase2HpThreshold: number;
+  private phase3HpThreshold: number;
+
   constructor(
     scene: Phaser.Scene,
     x: number,
@@ -65,11 +68,15 @@ export class SlimeKingBoss extends Enemy {
       onSpawnGlob: (x: number, y: number, vx: number, vy: number) => void;
       onShockwave: (x: number, y: number) => void;
       onDefeated: () => void;
+      maxHp?: number;
     }
   ) {
-    super(scene, x, y, 'slime_purple', 4, ENEMY_CONFIG.boss.maxHp, 2, 25);
+    const bossHp = callbacks.maxHp ?? ENEMY_CONFIG.boss.maxHp;
+    super(scene, x, y, 'slime_purple', 4, bossHp, 2, 25);
     ensureBossProceduralTextures(scene);
 
+    this.phase2HpThreshold = Math.round(bossHp * 0.65);
+    this.phase3HpThreshold = Math.round(bossHp * 0.3);
     this.onSummonSlime = callbacks.onSummonSlime;
     this.onSpawnGlob = callbacks.onSpawnGlob;
     this.onShockwave = callbacks.onShockwave;
@@ -135,9 +142,9 @@ export class SlimeKingBoss extends Enemy {
     });
 
     const prevPhase = this.phase;
-    if (this.hp <= ENEMY_CONFIG.boss.phase3Hp) {
+    if (this.hp <= this.phase3HpThreshold) {
       this.phase = 3;
-    } else if (this.hp <= ENEMY_CONFIG.boss.phase2Hp) {
+    } else if (this.hp <= this.phase2HpThreshold) {
       this.phase = 2;
     }
 
